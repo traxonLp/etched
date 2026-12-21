@@ -62,7 +62,7 @@ public class SoundCloudSource implements SoundDownloadSource {
 
             long size = httpURLConnection.getContentLengthLong();
             if (response != 200) {
-                throw new IOException(response + " " + httpURLConnection.getResponseMessage());
+                throw new IOException(response + " " + httpURLConnection.getResponseMessage() + " (" + url + ")");
             }
 
             return size != -1 && progressListener != null ? new ProgressTrackingInputStream(httpURLConnection.getInputStream(), size, progressListener) : httpURLConnection.getInputStream();
@@ -98,20 +98,7 @@ public class SoundCloudSource implements SoundDownloadSource {
             if (progressListener != null) {
                 progressListener.progressStartRequest(RESOLVING_TRACKS);
             }
-            JsonArray media = GsonHelper.getAsJsonArray(GsonHelper.getAsJsonObject(json, "media"), "transcodings");
-
-            Map<Format, String> urls = new EnumMap<>(Format.class);
-            for (int i = 0; i < media.size(); i++) {
-                JsonObject transcodingJson = GsonHelper.convertToJsonObject(media.get(i), "transcodings[" + i + "]");
-
-                Format format = Format.parse(transcodingJson.getAsJsonObject("format"));
-                if (format == null) {
-                    continue;
-                }
-
-                urls.put(format, GsonHelper.getAsString(transcodingJson, "url"));
-            }
-
+            Map<Format, String> urls = getTranscodings(json);
             for (Format format : Format.FORMATS) {
                 String dataUrl = urls.get(format);
                 if (dataUrl == null) {
@@ -134,43 +121,89 @@ public class SoundCloudSource implements SoundDownloadSource {
         });
     }
 
+    /**
+     * Collects the playable transcodings of a track.
+     *
+     * @param json The track json
+     * @return The URL of each playable format
+     * @throws IOException If the track can not be played at all
+     */
+    private static Map<Format, String> getTranscodings(JsonObject json) throws IOException {
+        JsonArray media = GsonHelper.getAsJsonArray(GsonHelper.getAsJsonObject(json, "media"), "transcodings");
+
+        Map<Format, String> urls = new EnumMap<>(Format.class);
+        boolean encrypted = false;
+        boolean snipped = false;
+        for (int i = 0; i < media.size(); i++) {
+            JsonObject transcodingJson = GsonHelper.convertToJsonObject(media.get(i), "transcodings[" + i + "]");
+            JsonObject formatJson = GsonHelper.getAsJsonObject(transcodingJson, "format");
+            if (Format.isEncrypted(formatJson)) {
+                encrypted = true;
+                continue;
+            }
+
+            Format format = Format.parse(formatJson);
+            if (format == null) {
+                continue;
+            }
+
+            // Snipped transcodings only contain a short preview of the track
+            if (GsonHelper.getAsBoolean(transcodingJson, "snipped", false)) {
+                snipped = true;
+                continue;
+            }
+
+            urls.putIfAbsent(format, GsonHelper.getAsString(transcodingJson, "url"));
+        }
+
+        if (urls.isEmpty()) {
+            if (encrypted) {
+                throw new IOException("This SoundCloud track is copy protected (DRM) and can not be played");
+            }
+            if (snipped) {
+                throw new IOException("SoundCloud only offers a preview of this track");
+            }
+            throw new IOException("Could not find an audio source");
+        }
+        return urls;
+    }
+
     public enum Format {
-        OGG_PROGRESSIVE, MP3_PROGRESSIVE, OGG_HLS, MP3_HLS;
+        MP3_PROGRESSIVE, MP3_HLS, AAC_HLS;
 
         public boolean isHls() {
-            return this == OGG_HLS || this == MP3_HLS;
+            return this != MP3_PROGRESSIVE;
         }
 
         private static final Format[] FORMATS = values();
 
+        public static boolean isEncrypted(JsonObject format) {
+            JsonElement protocol = format.get("protocol");
+            return protocol != null && protocol.isJsonPrimitive() && protocol.getAsString().toLowerCase(Locale.ROOT).contains("encrypted");
+        }
+
         public static @Nullable Format parse(JsonObject format) {
             JsonElement type = format.get("mime_type");
-            if (type == null || !type.isJsonPrimitive()) {
-                return null;
-            }
-
-            boolean mp3;
-            String typeString = type.getAsString().toLowerCase(Locale.ROOT);
-            if (typeString.startsWith("audio/ogg")) {
-//                mp3 = false;
-                return null;
-            } else if (typeString.startsWith("audio/mpeg")) {
-                mp3 = true;
-            } else {
-                return null;
-            }
-
             JsonElement protocol = format.get("protocol");
-            if (protocol == null || !protocol.isJsonPrimitive()) {
+            if (type == null || !type.isJsonPrimitive() || protocol == null || !protocol.isJsonPrimitive()) {
                 return null;
             }
 
+            // Strip parameters such as codecs. "audio/mpegurl" is an adaptive playlist, not MP3
+            String typeString = type.getAsString().toLowerCase(Locale.ROOT).split(";")[0].trim();
             String protocolString = protocol.getAsString().toLowerCase(Locale.ROOT);
-            return switch (protocolString) {
-                case "hls" -> mp3 ? MP3_HLS : OGG_HLS;
-                case "progressive" -> mp3 ? MP3_PROGRESSIVE : OGG_PROGRESSIVE;
-                default -> null;
-            };
+            if (typeString.equals("audio/mpeg")) {
+                return switch (protocolString) {
+                    case "hls" -> MP3_HLS;
+                    case "progressive" -> MP3_PROGRESSIVE;
+                    default -> null;
+                };
+            }
+            // AAC in fragmented MP4 segments
+            if (typeString.equals("audio/mp4") && protocolString.equals("hls")) {
+                return AAC_HLS;
+            }
+            return null;
         }
     }
 
@@ -205,6 +238,7 @@ public class SoundCloudSource implements SoundDownloadSource {
                 return tracks;
             }
 
+            getTranscodings(json); // Make sure the track can actually be played
             return Collections.singletonList(new TrackData(url, artist, Component.literal(title)));
         });
     }

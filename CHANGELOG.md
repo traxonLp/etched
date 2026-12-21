@@ -1,3 +1,7 @@
 - Ported to Minecraft 26.2 on Fabric (requires Fabric API)
 - Album covers now render through the new item model system
 - Removed Sophisticated Core compatibility (NeoForge only)
+- SoundCloud works again: tracks are now streamed as AAC, since SoundCloud no longer offers MP3
+- Copy protected (DRM) SoundCloud tracks are rejected with a clear error instead of failing silently
+- Added Audius as a music source (tracks, playlists and albums from audius.co links)
+- Direct links to .m4a/.mp4 (AAC) files can now be played

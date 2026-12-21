@@ -6,6 +6,7 @@ import gg.moonflower.etched.api.sound.stream.MonoWrapper;
 import gg.moonflower.etched.api.sound.stream.RawAudioStream;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.api.util.Mp3InputStream;
+import gg.moonflower.etched.api.util.Mp4AacInputStream;
 import gg.moonflower.etched.api.util.WaveDataReader;
 import gg.moonflower.etched.client.sound.EmptyAudioStream;
 import gg.moonflower.etched.client.sound.SoundCache;
@@ -109,6 +110,15 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance {
                 InputStream is = new BufferedInputStream(stream);
                 assert is.markSupported();
                 is.mark(8192);
+
+                // Fragmented MP4 (AAC) can be detected reliably from the header
+                byte[] header = new byte[8];
+                int headerLength = is.readNBytes(header, 0, header.length);
+                is.reset();
+                if (Mp4AacInputStream.isMp4(header, headerLength)) {
+                    Mp4AacInputStream aacInputStream = new Mp4AacInputStream(is);
+                    return getStream(repeatInstantly ? new LoopingAudioStream(input -> new RawAudioStream(aacInputStream.getFormat(), input), aacInputStream) : new RawAudioStream(aacInputStream.getFormat(), aacInputStream), sound);
+                }
 
                 // Try loading as OGG
                 try {

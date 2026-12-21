@@ -13,6 +13,8 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Parses URLs from a M3u file.
@@ -22,6 +24,8 @@ import java.util.List;
 public final class M3uParser {
 
     private static final Logger LOGGER = LogManager.getLogger();
+    private static final Pattern MAP_URI_PATTERN = Pattern.compile("URI=\"([^\"]+)\"");
+    private static final int MAX_VERSION = 7;
 
     /**
      * Parses a list of URLs from the specified reader.
@@ -66,8 +70,12 @@ public final class M3uParser {
                 continue;
             }
 
-            if (line.startsWith("#EXT-X-MAP:URI=")) {
-                String url = line.substring(16, line.length() - 1);
+            if (line.startsWith("#EXT-X-MAP:")) {
+                Matcher matcher = MAP_URI_PATTERN.matcher(line);
+                if (!matcher.find()) {
+                    throw new IOException("Invalid map: " + line);
+                }
+                String url = matcher.group(1);
                 try {
                     entries.add(new URI(url).toURL());
                 } catch (Exception e) {
@@ -82,8 +90,8 @@ public final class M3uParser {
                 if (!extendedHeader) {
                     throw new IOException("Invalid Header");
                 }
-                if (version != 6) {
-                    throw new IOException("Invalid M3u Version, expected 6, got " + version);
+                if (version > MAX_VERSION) {
+                    throw new IOException("Unsupported M3u Version, expected at most " + MAX_VERSION + ", got " + version);
                 }
                 break;
             }
