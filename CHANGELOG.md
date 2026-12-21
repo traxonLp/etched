@@ -1,1 +1,3 @@
-- Add support for Sophisticated Core
+- Ported to Minecraft 26.2 on Fabric (requires Fabric API)
+- Album covers now render through the new item model system
+- Removed Sophisticated Core compatibility (NeoForge only)

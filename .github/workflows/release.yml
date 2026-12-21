@@ -1,36 +1,88 @@
+# Builds the mod and publishes it as a GitHub release in this repository.
+#
+# Triggers:
+#   - Manually via "Run workflow" (Actions tab): the tag is derived from
+#     gradle.properties as mc<minecraft_version>-<mod_version>-fabric.
+#   - By pushing a tag starting with "mc", e.g. mc26.2-6.0.0-fabric.
+# The release notes are taken from CHANGELOG.md.
+
 name: Release
-on: [workflow_dispatch] # Manual trigger
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'mc*'
+
 env:
   CI: 'true'
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-    environment: release
-    container:
-      image: mcr.microsoft.com/openjdk/jdk:21-ubuntu
-      options: --user root
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: 21
-          cache: gradle
+          java-version: 25
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
       - name: Make Gradle Wrapper Executable
         run: chmod +x ./gradlew
+
       - name: Execute Gradle build
         run: ./gradlew build
-      - name: Publish mods
-        run: ./gradlew publishMods
+
+      - name: Read release metadata
+        id: meta
+        run: |
+          mod_version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          mc_version=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          mod_name=$(grep '^mod_name=' gradle.properties | cut -d= -f2)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="mc${mc_version}-${mod_version}-fabric"
+          fi
+          jar="build/libs/etched-${mod_version}.jar"
+          sources="build/libs/etched-${mod_version}-sources.jar"
+          if [ ! -f "$jar" ]; then
+            echo "::error::Expected $jar to exist after the build"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "title=${mod_name} ${mod_version} Fabric (Minecraft ${mc_version})"
+            echo "jar=$jar"
+            echo "sources=$sources"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
         env:
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+          JAR: ${{ steps.meta.outputs.jar }}
+          SOURCES: ${{ steps.meta.outputs.sources }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Bump mod_version in gradle.properties or delete the old release."
+            exit 1
+          fi
+          gh release create "$TAG" "$JAR" "$SOURCES" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file CHANGELOG.md
