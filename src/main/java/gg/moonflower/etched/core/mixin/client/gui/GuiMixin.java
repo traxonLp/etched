@@ -1,14 +1,15 @@
 package gg.moonflower.etched.core.mixin.client.gui;
 
 import gg.moonflower.etched.client.GuiHook;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = Gui.class, priority = 2000) // Make sure this is applied after other mixins
+@Mixin(value = Hud.class, priority = 2000) // Make sure this is applied after other mixins
 public class GuiMixin {
 
     @Inject(method = "setNowPlaying", at = @At("HEAD"), cancellable = true)
@@ -16,5 +17,10 @@ public class GuiMixin {
         if (GuiHook.isHidePlayingText()) {
             ci.cancel();
         }
+    }
+
+    @ModifyArg(method = "extractOverlayMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;hsvToArgb(FFFI)I"), index = 0)
+    public float modifyHue(float hue) {
+        return ((hue * 50.0F) % 50.0F) / 50.0F;
     }
 }

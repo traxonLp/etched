@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Parrot;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,9 +42,9 @@ public abstract class ParrotMixin extends Entity {
         this.etched$dancing = this.partyParrot;
     }
 
-    @Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/ShoulderRidingEntity;aiStep()V"))
+    @Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/parrot/ShoulderRidingEntity;aiStep()V"))
     public void addAudioProviders(CallbackInfo ci) {
-        if (this.etched$musicPos == null || this.distanceToSqr(this.etched$musicPos.getCenter()) > 12 || !this.level().getBlockState(this.etched$musicPos).is(EtchedTags.RECORD_PLAYERS)) {
+        if (this.etched$musicPos == null || !this.etched$musicPos.closerToCenterThan(this.position(), 3.46) || !this.level().getBlockState(this.etched$musicPos).is(EtchedTags.RECORD_PLAYERS)) {
             this.partyParrot = false;
             this.jukebox = null;
         } else {

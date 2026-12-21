@@ -23,7 +23,7 @@ public class AlbumCoverMenu extends AbstractContainerMenu {
     }
 
     public AlbumCoverMenu(int containerId, Inventory inventory, int albumCoverIndex) {
-        super(EtchedMenus.ALBUM_COVER_MENU.get(), containerId);
+        super(EtchedMenus.ALBUM_COVER_MENU, containerId);
         this.albumCoverInventory = albumCoverIndex == -1 ? new SimpleContainer(AlbumCoverComponent.MAX_RECORDS) : new AlbumCoverContainer(inventory, albumCoverIndex);
 
         for (int n = 0; n < 3; ++n) {
@@ -42,7 +42,7 @@ public class AlbumCoverMenu extends AbstractContainerMenu {
                 this.addSlot(new Slot(inventory, x + y * 9 + 9, 8 + x * 18, y * 18 + 84) {
                     @Override
                     public boolean mayPickup(Player player) {
-                        return this.getItem().getItem() != EtchedItems.ALBUM_COVER.get();
+                        return this.getItem().getItem() != EtchedItems.ALBUM_COVER;
                     }
                 });
             }
@@ -52,7 +52,7 @@ public class AlbumCoverMenu extends AbstractContainerMenu {
             this.addSlot(new Slot(inventory, i, 8 + i * 18, 142) {
                 @Override
                 public boolean mayPickup(Player player) {
-                    return this.getItem().getItem() != EtchedItems.ALBUM_COVER.get();
+                    return this.getItem().getItem() != EtchedItems.ALBUM_COVER;
                 }
             });
         }

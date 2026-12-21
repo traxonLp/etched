@@ -7,7 +7,7 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,8 +44,8 @@ public class StopListeningSound implements SoundInstance, SoundStopListener, Wra
     }
 
     @Override
-    public ResourceLocation getLocation() {
-        return this.source.getLocation();
+    public Identifier getIdentifier() {
+        return this.source.getIdentifier();
     }
 
     @Nullable
@@ -120,8 +120,8 @@ public class StopListeningSound implements SoundInstance, SoundStopListener, Wra
     }
 
     @Override
-    public CompletableFuture<AudioStream> getStream(SoundBufferLibrary soundBuffers, Sound sound, boolean looping) {
-        return this.source.getStream(soundBuffers, sound, looping);
+    public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBuffers, Identifier id, boolean looping) {
+        return this.source.getAudioStream(soundBuffers, id, looping);
     }
 
     @Override

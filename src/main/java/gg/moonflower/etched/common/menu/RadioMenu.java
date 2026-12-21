@@ -22,7 +22,7 @@ public class RadioMenu extends AbstractContainerMenu implements UrlMenu {
     }
 
     public RadioMenu(int id, ContainerLevelAccess access) {
-        super(EtchedMenus.RADIO_MENU.get(), id);
+        super(EtchedMenus.RADIO_MENU, id);
         this.access = access;
     }
 
@@ -33,7 +33,7 @@ public class RadioMenu extends AbstractContainerMenu implements UrlMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, EtchedBlocks.RADIO.get());
+        return stillValid(this.access, player, EtchedBlocks.RADIO);
     }
 
     @Override

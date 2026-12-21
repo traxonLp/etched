@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "minecraft:jukebox"
+  },
+  "max_uses": 4.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 26.0
+  },
+  "xp": 30.0
+}

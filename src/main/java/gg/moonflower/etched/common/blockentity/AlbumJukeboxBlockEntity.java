@@ -11,6 +11,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.server.level.ServerPlayer;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
@@ -31,7 +35,7 @@ import java.util.List;
 /**
  * @author Ocelot
  */
-public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
+public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer, ExtendedMenuProvider<BlockPos> {
 
     private static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 
@@ -42,7 +46,7 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
     private boolean loaded;
 
     public AlbumJukeboxBlockEntity(BlockPos pos, BlockState state) {
-        super(EtchedBlocks.ALBUM_JUKEBOX_BE.get(), pos, state);
+        super(EtchedBlocks.ALBUM_JUKEBOX_BE, pos, state);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         this.playingIndex = -1;
         this.track = 0;
@@ -88,11 +92,11 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        if (!this.tryLoadLootTable(tag)) {
-            ContainerHelper.loadAllItems(tag, this.items, registries);
+        if (!this.tryLoadLootTable(input)) {
+            ContainerHelper.loadAllItems(input, this.items);
         }
         if (this.loaded) {
             SoundTracker.playAlbum(this, this.getBlockState(), this.level, this.getBlockPos(), false);
@@ -100,11 +104,16 @@ public class AlbumJukeboxBlockEntity extends RandomizableContainerBlockEntity im
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!this.trySaveLootTable(tag)) {
-            ContainerHelper.saveAllItems(tag, this.items, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.trySaveLootTable(output)) {
+            ContainerHelper.saveAllItems(output, this.items);
         }
+    }
+
+    @Override
+    public BlockPos getScreenOpeningData(ServerPlayer player) {
+        return this.getBlockPos();
     }
 
     @Override

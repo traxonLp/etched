@@ -29,9 +29,4 @@ public class PortalRadioItem extends BlockItem {
     @Override
     public void registerBlocks(Map<Block, Item> map, Item item) {
     }
-
-    @Override
-    public String getDescriptionId() {
-        return this.getOrCreateDescriptionId();
-    }
 }

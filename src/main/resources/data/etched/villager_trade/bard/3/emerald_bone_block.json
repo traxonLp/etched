@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "minecraft:bone_block"
+  },
+  "max_uses": 8.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 24.0
+  },
+  "xp": 4.0
+}

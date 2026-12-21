@@ -10,26 +10,50 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.TooltipProvider;
 
 import java.util.function.Consumer;
 
-public record PlayingRecordComponent(ItemStack stack) implements TooltipProvider {
+public final class PlayingRecordComponent implements TooltipProvider {
 
-    public static final Codec<PlayingRecordComponent> CODEC = ItemStack.CODEC.xmap(PlayingRecordComponent::new, PlayingRecordComponent::stack);
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayingRecordComponent> STREAM_CODEC = ItemStack.STREAM_CODEC.map(PlayingRecordComponent::new, PlayingRecordComponent::stack);
+    // Stored as a template so the component can be parsed before item components are bound
+    public static final Codec<PlayingRecordComponent> CODEC = ItemStackTemplate.CODEC.xmap(PlayingRecordComponent::new, component -> component.template);
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayingRecordComponent> STREAM_CODEC = ItemStackTemplate.STREAM_CODEC.map(PlayingRecordComponent::new, component -> component.template);
+
+    private final ItemStackTemplate template;
+    private ItemStack stack;
+
+    private PlayingRecordComponent(ItemStackTemplate template) {
+        this.template = template;
+    }
+
+    public PlayingRecordComponent(ItemStack stack) {
+        this(ItemStackTemplate.fromNonEmptyStack(stack));
+        this.stack = stack.copy();
+    }
+
+    public ItemStack stack() {
+        if (this.stack == null) {
+            this.stack = this.template.create();
+        }
+        return this.stack;
+    }
 
     private static final Component RECORDS = Component.translatable("item." + Etched.MOD_ID + ".boombox.records");
 
     @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
-        if (!this.stack.isEmpty()) {
+    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag, DataComponentGetter components) {
+        ItemStack stack = this.stack();
+        if (!stack.isEmpty()) {
             tooltipAdder.accept(Component.empty());
             tooltipAdder.accept(RECORDS);
-            this.stack.addToTooltip(EtchedComponents.ALBUM_COVER, context, tooltipAdder, tooltipFlag);
-            this.stack.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, tooltipAdder, tooltipFlag);
-            PlayableRecord.addToTooltip(this.stack, context, tooltipAdder);
+            stack.addToTooltip(EtchedComponents.ALBUM_COVER, context, TooltipDisplay.DEFAULT, tooltipAdder, tooltipFlag);
+            stack.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, TooltipDisplay.DEFAULT, tooltipAdder, tooltipFlag);
+            PlayableRecord.addToTooltip(stack, context, tooltipAdder);
         }
     }
 
@@ -40,11 +64,11 @@ public record PlayingRecordComponent(ItemStack stack) implements TooltipProvider
         }
 
         PlayingRecordComponent that = (PlayingRecordComponent) o;
-        return ItemStack.matches(this.stack, that.stack);
+        return this.template.equals(that.template);
     }
 
     @Override
     public int hashCode() {
-        return ItemStack.hashItemAndComponents(this.stack);
+        return this.template.hashCode();
     }
 }

@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gg.moonflower.etched.core.Etched;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Locale;
 
@@ -86,7 +86,7 @@ public record DiscAppearanceComponent(LabelPattern pattern, int discColor, int l
         }, pattern -> DataResult.success(pattern.name().toLowerCase(Locale.ROOT)));
 
         private final boolean simple;
-        private final Pair<ResourceLocation, ResourceLocation> textures;
+        private final Pair<Identifier, Identifier> textures;
 
         LabelPattern() {
             this(false);
@@ -103,9 +103,9 @@ public record DiscAppearanceComponent(LabelPattern pattern, int discColor, int l
         }
 
         /**
-         * @return A pair of {@link ResourceLocation} for a top and bottom texture. If the pattern is simple, both locations are the same.
+         * @return A pair of {@link Identifier} for a top and bottom texture. If the pattern is simple, both locations are the same.
          */
-        public Pair<ResourceLocation, ResourceLocation> getTextures() {
+        public Pair<Identifier, Identifier> getTextures() {
             return this.textures;
         }
 

@@ -14,22 +14,22 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import gg.moonflower.etched.common.network.EtchedMessages;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public class EtchedServerPlayPacketHandler {
 
-    public static void handleSetUrl(SetUrlPacket pkt, IPayloadContext ctx) {
+    public static void handleSetUrl(SetUrlPacket pkt, ServerPlayNetworking.Context ctx) {
         Player player = ctx.player();
         if (player.containerMenu instanceof UrlMenu menu) {
             menu.setUrl(pkt.url());
         }
     }
 
-    public static void handleEditMusicLabel(ServerboundEditMusicLabelPacket pkt, IPayloadContext ctx) {
+    public static void handleEditMusicLabel(ServerboundEditMusicLabelPacket pkt, ServerPlayNetworking.Context ctx) {
         int slot = pkt.slot();
         if (!Inventory.isHotbarSlot(slot) && slot != 40) {
             return;
@@ -37,7 +37,7 @@ public class EtchedServerPlayPacketHandler {
 
         Player player = ctx.player();
         ItemStack labelStack = player.getInventory().getItem(slot);
-        if (!labelStack.is(EtchedItems.MUSIC_LABEL.get())) {
+        if (!labelStack.is(EtchedItems.MUSIC_LABEL)) {
             return;
         }
 
@@ -46,15 +46,13 @@ public class EtchedServerPlayPacketHandler {
                 label -> label.withInfo(StringUtils.normalizeSpace(pkt.artist()), StringUtils.normalizeSpace(pkt.title())));
     }
 
-    public static void handleSetAlbumJukeboxTrack(SetAlbumJukeboxTrackPacket pkt, IPayloadContext ctx) {
-        if (!(ctx.player() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void handleSetAlbumJukeboxTrack(SetAlbumJukeboxTrackPacket pkt, ServerPlayNetworking.Context ctx) {
+        ServerPlayer player = ctx.player();
 
         if (player.containerMenu instanceof AlbumJukeboxMenu menu) {
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = player.level();
             if (menu.setPlayingTrack(level, pkt)) {
-                PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(menu.getPos()), new SetAlbumJukeboxTrackPacket(pkt.playingIndex(), pkt.track()));
+                EtchedMessages.sendToPlayersTrackingChunk(level, ChunkPos.containing(menu.getPos()), new SetAlbumJukeboxTrackPacket(pkt.playingIndex(), pkt.track()));
             }
         }
     }

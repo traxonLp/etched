@@ -1,8 +1,7 @@
 package gg.moonflower.etched.api.record;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Defines a cover texture for an album cover item.
@@ -30,18 +29,8 @@ public sealed interface AlbumCover {
      * @param location The model to use
      * @return The cover instance
      */
-    static AlbumCover of(ModelResourceLocation location) {
+    static AlbumCover of(Identifier location) {
         return new ModelAlbumCover(location);
-    }
-
-    /**
-     * Creates a cover with a static model location.
-     *
-     * @param location The model to use. The "inventory" variant is used
-     * @return The cover instance
-     */
-    static AlbumCover of(ResourceLocation location) {
-        return new ModelAlbumCover(new ModelResourceLocation(location, "standalone"));
     }
 
     enum Empty implements AlbumCover{
@@ -51,6 +40,6 @@ public sealed interface AlbumCover {
     record ImageAlbumCover(NativeImage image) implements AlbumCover {
     }
 
-    record ModelAlbumCover(ModelResourceLocation model) implements AlbumCover {
+    record ModelAlbumCover(Identifier model) implements AlbumCover {
     }
 }

@@ -10,6 +10,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.TooltipProvider;
 
 import java.util.Locale;
@@ -92,7 +94,7 @@ public record MusicLabelComponent(String artist, String title, int primaryColor,
     }
 
     @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
+    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag, DataComponentGetter components) {
         if (!this.artist.isEmpty() && !this.title.isEmpty()) {
             tooltipAdder.accept(Component.translatable("sound_source." + Etched.MOD_ID + ".info", this.artist, this.title).withStyle(ChatFormatting.GRAY));
         }

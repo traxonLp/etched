@@ -4,6 +4,7 @@ import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.record.TrackData;
 import gg.moonflower.etched.core.Etched;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,16 +27,14 @@ public record ClientboundPlayBlockMusicPacket(ItemStack record, BlockPos pos, @N
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPlayBlockMusicPacket> CODEC = StreamCodec.of((buf, packet) -> {
         ItemStack.STREAM_CODEC.encode(buf, packet.record);
         buf.writeBlockPos(packet.pos);
-        if (Etched.SOPHSTICATED_CORE_LOADED) {
-            buf.writeBoolean(packet.storageId != null);
-            if (packet.storageId != null) {
-                buf.writeUUID(packet.storageId);
-            }
+        buf.writeBoolean(packet.storageId != null);
+        if (packet.storageId != null) {
+            UUIDUtil.STREAM_CODEC.encode(buf, packet.storageId);
         }
     }, buf -> {
         ItemStack record = ItemStack.STREAM_CODEC.decode(buf);
         BlockPos pos = buf.readBlockPos();
-        UUID storageId = Etched.SOPHSTICATED_CORE_LOADED && buf.readBoolean() ? buf.readUUID() : null;
+        UUID storageId = buf.readBoolean() ? UUIDUtil.STREAM_CODEC.decode(buf) : null;
         return new ClientboundPlayBlockMusicPacket(record, pos, storageId);
     });
 

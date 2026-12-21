@@ -36,10 +36,10 @@ public interface SoundDownloadSource {
     static Map<String, String> getDownloadHeaders() {
         Map<String, String> map = new HashMap<>();
         WorldVersion version = SharedConstants.getCurrentVersion();
-        map.put("X-Minecraft-Version", version.getName());
-        map.put("X-Minecraft-Version-ID", version.getId());
-        map.put("X-Minecraft-Pack-Format", String.valueOf(version.getPackVersion(PackType.CLIENT_RESOURCES)));
-        map.put("User-Agent", "Minecraft Java/" + version.getName());
+        map.put("X-Minecraft-Version", version.name());
+        map.put("X-Minecraft-Version-ID", version.id());
+        map.put("X-Minecraft-Pack-Format", String.valueOf(version.packVersion(PackType.CLIENT_RESOURCES)));
+        map.put("User-Agent", "Minecraft Java/" + version.name());
         return map;
     }
 

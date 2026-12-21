@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "etched:item/blank_music_disc",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -11447983
+      }
+    ]
+  }
+}

@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import gg.moonflower.etched.common.network.EtchedMessages;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -48,7 +48,7 @@ public abstract class JukeboxBlockEntityMixin extends BlockEntity {
         if (this.level instanceof ServerLevel serverLevel) {
             BlockPos pos = this.getBlockPos();
             if (PlayableRecord.isPlayableRecord(stack)) {
-                PacketDistributor.sendToPlayersNear(serverLevel, null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 64, new ClientboundPlayBlockMusicPacket(stack.copy(), pos, null));
+                EtchedMessages.sendToPlayersNear(serverLevel, null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 64, new ClientboundPlayBlockMusicPacket(stack.copy(), pos, null));
                 this.etched$playing = true;
             } else if (this.etched$playing) {
                 this.etched$playing = false;

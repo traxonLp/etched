@@ -2,13 +2,9 @@ package gg.moonflower.etched.common.entity;
 
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.sound.SoundTracker;
-import gg.moonflower.etched.core.registry.EtchedEntities;
 import gg.moonflower.etched.core.registry.EtchedItems;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,15 +13,17 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,13 +39,8 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
 
     private ItemStack record;
 
-    public MinecartJukebox(EntityType<?> entityType, Level level) {
+    public MinecartJukebox(EntityType<? extends MinecartJukebox> entityType, Level level) {
         super(entityType, level);
-        this.record = ItemStack.EMPTY;
-    }
-
-    public MinecartJukebox(Level level, double d, double e, double f) {
-        super(EtchedEntities.JUKEBOX_MINECART.get(), level, d, e, f);
         this.record = ItemStack.EMPTY;
     }
 
@@ -76,8 +69,7 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
         super.tick();
         if (this.level().isClientSide()) {
             if (this.random.nextInt(6) == 0) {
-                SoundInstance instance = SoundTracker.getEntitySound(this.getId());
-                if (instance != null && Minecraft.getInstance().getSoundManager().isActive(instance)) {
+                if (SoundTracker.isEntitySoundActive(this.getId())) {
                     this.level().addParticle(ParticleTypes.NOTE, this.getX(), this.getY() + 1.2D, this.getZ(), this.random.nextInt(25) / 24D, 0, 0);
                 }
             }
@@ -85,7 +77,7 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         ItemStack stack = player.getItemInHand(hand);
         if (this.entityData.get(DATA_ID_HAS_RECORD)) {
             if (!this.level().isClientSide()) {
@@ -96,30 +88,22 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
                     this.clearContent();
                 }
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.SUCCESS;
         } else if (PlayableRecord.isPlayableRecord(stack)) {
             if (!this.level().isClientSide()) {
                 this.setItem(0, stack.copy());
                 stack.shrink(1);
                 player.awardStat(Stats.PLAY_RECORD);
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
 
     @Override
-    public void activateMinecart(int x, int y, int z, boolean powered) {
+    public void activateMinecart(ServerLevel level, int x, int y, int z, boolean powered) {
         if (!this.record.isEmpty()) {
             this.startPlaying(this.record.copy(), true);
-        }
-    }
-
-    @Override
-    public void destroy(DamageSource damageSource) {
-        super.destroy(damageSource);
-        if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            Containers.dropItemStack(this.level(), this.getX(), this.getY(), this.getZ(), this.record);
         }
     }
 
@@ -132,21 +116,19 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag nbt) {
-        super.addAdditionalSaveData(nbt);
-        nbt.putBoolean("HasRecord", this.entityData.get(DATA_ID_HAS_RECORD));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("HasRecord", this.entityData.get(DATA_ID_HAS_RECORD));
         if (!this.record.isEmpty()) {
-            nbt.put("RecordItem", this.record.save(this.registryAccess()));
+            output.store("RecordItem", ItemStack.CODEC, this.record);
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag nbt) {
-        super.readAdditionalSaveData(nbt);
-        this.entityData.set(DATA_ID_HAS_RECORD, nbt.getBoolean("HasRecord"));
-        if (nbt.contains("RecordItem", 10)) {
-            this.record = ItemStack.parseOptional(this.registryAccess(), nbt.getCompound("RecordItem"));
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.entityData.set(DATA_ID_HAS_RECORD, input.getBooleanOr("HasRecord", false));
+        this.record = input.read("RecordItem", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override
@@ -160,13 +142,8 @@ public class MinecartJukebox extends AbstractMinecart implements WorldlyContaine
     }
 
     @Override
-    public Item getDropItem() {
-        return EtchedItems.JUKEBOX_MINECART.get();
-    }
-
-    @Override
-    public Type getMinecartType() {
-        return Type.SPAWNER;
+    protected Item getDropItem() {
+        return EtchedItems.JUKEBOX_MINECART;
     }
 
     @Override

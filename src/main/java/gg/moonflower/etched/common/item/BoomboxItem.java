@@ -1,5 +1,8 @@
 package gg.moonflower.etched.common.item;
 
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import gg.moonflower.etched.api.sound.SoundTracker;
 import gg.moonflower.etched.common.component.PausedComponent;
@@ -13,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
@@ -44,7 +46,7 @@ public class BoomboxItem extends Item implements ContainerItem {
     public static void onLivingEntityUpdateClient(LivingEntity entity) {
         ItemStack newPlayingRecord = ItemStack.EMPTY;
 
-        if (entity instanceof Player player && Minecraft.getInstance().cameraEntity == entity) {
+        if (entity instanceof Player player && Minecraft.getInstance().getCameraEntity() == entity) {
             ItemStack carried = player.inventoryMenu.getCarried();
             if (hasRecord(carried) && !carried.has(EtchedComponents.PAUSED)) {
                 newPlayingRecord = getRecord(carried);
@@ -61,8 +63,8 @@ public class BoomboxItem extends Item implements ContainerItem {
             }
         }
 
-        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().cameraEntity == entity) {
-            for (ItemStack stack : player.getInventory().items) {
+        if (entity instanceof Player player && newPlayingRecord.isEmpty() && Minecraft.getInstance().getCameraEntity() == entity) {
+            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
                 if (hasRecord(stack) && !stack.has(EtchedComponents.PAUSED)) {
                     newPlayingRecord = getRecord(stack);
                     break;
@@ -84,17 +86,12 @@ public class BoomboxItem extends Item implements ContainerItem {
         }
     }
 
-    @Override
-    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
-        if (!entity.level().isClientSide()) {
-            return false;
-        }
+    public static void onItemEntityUpdateClient(ItemStack stack, ItemEntity entity) {
         updatePlaying(entity, !stack.has(EtchedComponents.PAUSED) ? getRecord(stack) : ItemStack.EMPTY);
-        return false;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
             if (stack.has(EtchedComponents.PAUSED)) {
@@ -102,10 +99,10 @@ public class BoomboxItem extends Item implements ContainerItem {
             } else {
                 stack.set(EtchedComponents.PAUSED, PausedComponent.INSTANCE);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         if (!Etched.SERVER_CONFIG.useBoomboxMenu.get()) {
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
         return this.use(this, level, player, hand);
     }
@@ -177,8 +174,8 @@ public class BoomboxItem extends Item implements ContainerItem {
 
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(PAUSE);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.accept(PAUSE);
     }
 
     /**

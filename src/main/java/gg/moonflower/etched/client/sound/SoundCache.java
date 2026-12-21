@@ -8,11 +8,10 @@ import gg.moonflower.etched.api.sound.download.SoundSourceManager;
 import gg.moonflower.etched.api.sound.source.AudioSource;
 import gg.moonflower.etched.api.util.DownloadProgressListener;
 import gg.moonflower.etched.core.Etched;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
@@ -90,8 +89,8 @@ public final class SoundCache {
                 LOGGER.error("Failed to load cache metadata", e);
             }
         }
-        NeoForge.EVENT_BUS.addListener(SoundCache::onClientDisconnect);
-        NeoForge.EVENT_BUS.addListener(SoundCache::onClientTickPost);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onClientDisconnect());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> onClientTickPost());
     }
 
     private SoundCache() {
@@ -116,11 +115,11 @@ public final class SoundCache {
         }
     }
 
-    private static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    private static void onClientDisconnect() {
         SOURCE_CACHE.invalidateAll();
     }
 
-    private static void onClientTickPost(ClientTickEvent.Post event) {
+    private static void onClientTickPost() {
         if (nextWriteTime == Long.MAX_VALUE) {
             return;
         }

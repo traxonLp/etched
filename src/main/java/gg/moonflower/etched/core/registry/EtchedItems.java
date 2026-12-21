@@ -7,19 +7,33 @@ import gg.moonflower.etched.common.item.BoomboxItem;
 import gg.moonflower.etched.common.item.MinecartJukeboxItem;
 import gg.moonflower.etched.common.item.MusicLabelItem;
 import gg.moonflower.etched.core.Etched;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Function;
 
 public class EtchedItems {
 
-    public static final DeferredRegister.Items REGISTRY = DeferredRegister.createItems(Etched.MOD_ID);
+    public static final Item MUSIC_LABEL = register("music_label", MusicLabelItem::new, new Item.Properties().component(EtchedComponents.MUSIC_LABEL, MusicLabelComponent.DEFAULT));
+    public static final Item BLANK_MUSIC_DISC = register("blank_music_disc", Item::new, new Item.Properties());
+    public static final Item ETCHED_MUSIC_DISC = register("etched_music_disc", Item::new, new Item.Properties().component(EtchedComponents.DISC_APPEARANCE, DiscAppearanceComponent.DEFAULT).stacksTo(1));
+    public static final Item JUKEBOX_MINECART = register("jukebox_minecart", MinecartJukeboxItem::new, new Item.Properties().stacksTo(1));
+    public static final Item BOOMBOX = register("boombox", BoomboxItem::new, new Item.Properties().stacksTo(1));
+    public static final Item ALBUM_COVER = register("album_cover", AlbumCoverItem::new, new Item.Properties().stacksTo(1));
 
-    public static final DeferredItem<MusicLabelItem> MUSIC_LABEL = REGISTRY.register("music_label", () -> new MusicLabelItem(new Item.Properties().component(EtchedComponents.MUSIC_LABEL, MusicLabelComponent.DEFAULT)));
-    public static final DeferredItem<Item> BLANK_MUSIC_DISC = REGISTRY.register("blank_music_disc", () -> new Item(new Item.Properties()));
-    public static final DeferredItem<Item> ETCHED_MUSIC_DISC = REGISTRY.register("etched_music_disc", () -> new Item(new Item.Properties().component(EtchedComponents.DISC_APPEARANCE, DiscAppearanceComponent.DEFAULT).stacksTo(1)));
-    public static final DeferredItem<MinecartJukeboxItem> JUKEBOX_MINECART = REGISTRY.register("jukebox_minecart", () -> new MinecartJukeboxItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<BoomboxItem> BOOMBOX = REGISTRY.register("boombox", () -> new BoomboxItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<AlbumCoverItem> ALBUM_COVER = REGISTRY.register("album_cover", () -> new AlbumCoverItem(new Item.Properties().stacksTo(1)));
+    public static void init() {
+    }
 
+    static Item register(String id, Function<Item.Properties, Item> factory, Item.Properties properties) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Etched.etchedPath(id));
+        Item item = factory.apply(properties.setId(key));
+        if (item instanceof BlockItem blockItem) {
+            blockItem.registerBlocks(Item.BY_BLOCK, item);
+        }
+        return Registry.register(BuiltInRegistries.ITEM, key, item);
+    }
 }

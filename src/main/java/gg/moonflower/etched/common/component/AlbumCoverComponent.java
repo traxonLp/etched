@@ -16,9 +16,13 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.TooltipProvider;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -26,58 +30,76 @@ import java.util.function.Consumer;
 
 public class AlbumCoverComponent implements TooltipProvider {
 
+    public static final int MAX_RECORDS = 9;
     public static final Codec<AlbumCoverComponent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ExtraCodecs.optionalEmptyMap(ItemStack.SINGLE_ITEM_CODEC)
-                    .xmap(stack -> stack.orElse(ItemStack.EMPTY), stack -> stack.isEmpty() ? Optional.empty() : Optional.of(stack))
-                    .listOf(0, 9)
+            ExtraCodecs.optionalEmptyMap(ItemStackTemplate.CODEC)
+                    .listOf(0, MAX_RECORDS)
                     .fieldOf("items")
-                    .forGetter(AlbumCoverComponent::getItems),
-            ItemStack.OPTIONAL_CODEC
-                    .fieldOf("coverStack")
-                    .forGetter(AlbumCoverComponent::getCoverStack)
+                    .forGetter(component -> component.templates),
+            ItemStackTemplate.CODEC
+                    .optionalFieldOf("coverStack")
+                    .forGetter(component -> component.coverTemplate)
     ).apply(instance, AlbumCoverComponent::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, AlbumCoverComponent> STREAM_CODEC = StreamCodec.composite(
-            ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(9)),
-            AlbumCoverComponent::getItems,
-            ItemStack.OPTIONAL_STREAM_CODEC,
-            AlbumCoverComponent::getCoverStack,
+            ItemStackTemplate.STREAM_CODEC.apply(ByteBufCodecs::optional).apply(ByteBufCodecs.list(MAX_RECORDS)),
+            component -> component.templates,
+            ItemStackTemplate.STREAM_CODEC.apply(ByteBufCodecs::optional),
+            component -> component.coverTemplate,
             AlbumCoverComponent::new);
-    public static final int MAX_RECORDS = 9;
 
-    private final NonNullList<ItemStack> items;
-    private final List<ItemStack> itemsView;
-    private final ItemStack coverStack;
+    // Items are stored as templates so the component can be parsed before item components are bound
+    private final List<Optional<ItemStackTemplate>> templates;
+    private final Optional<ItemStackTemplate> coverTemplate;
+    private NonNullList<ItemStack> items;
+    private List<ItemStack> itemsView;
+    private ItemStack coverStack;
 
-    private AlbumCoverComponent(List<ItemStack> items, ItemStack coverStack) {
-        this.items = NonNullList.withSize(MAX_RECORDS, ItemStack.EMPTY);
-        for (int i = 0; i < Math.min(this.items.size(), items.size()); i++) {
+    private AlbumCoverComponent(List<Optional<ItemStackTemplate>> templates, Optional<ItemStackTemplate> coverTemplate) {
+        this.templates = List.copyOf(templates.subList(0, Math.min(MAX_RECORDS, templates.size())));
+        this.coverTemplate = coverTemplate.map(template -> template.withCount(1));
+    }
+
+    private static AlbumCoverComponent of(List<ItemStack> items, ItemStack coverStack) {
+        List<Optional<ItemStackTemplate>> templates = new ArrayList<>(MAX_RECORDS);
+        for (int i = 0; i < Math.min(MAX_RECORDS, items.size()); i++) {
             ItemStack stack = items.get(i);
-            if (stack != null && !stack.isEmpty()) {
-                this.items.set(i, stack);
+            templates.add(stack == null || stack.isEmpty() ? Optional.empty() : Optional.of(ItemStackTemplate.fromNonEmptyStack(stack)));
+        }
+        return new AlbumCoverComponent(templates, coverStack.isEmpty() ? Optional.empty() : Optional.of(ItemStackTemplate.fromNonEmptyStack(coverStack)));
+    }
+
+    private NonNullList<ItemStack> items() {
+        if (this.items == null) {
+            NonNullList<ItemStack> items = NonNullList.withSize(MAX_RECORDS, ItemStack.EMPTY);
+            for (int i = 0; i < this.templates.size(); i++) {
+                int slot = i;
+                this.templates.get(i).ifPresent(template -> items.set(slot, template.create()));
             }
+            this.items = items;
+            this.itemsView = Collections.unmodifiableList(items);
         }
-        this.itemsView = Collections.unmodifiableList(this.items);
-        this.coverStack = coverStack;
-        if (!this.coverStack.isEmpty()) {
-            this.coverStack.setCount(1);
-        }
+        return this.items;
     }
 
     public ItemStack getRecord(int slot) {
-        return slot >= 0 && slot < this.items.size() ? this.items.get(slot) : ItemStack.EMPTY;
+        return slot >= 0 && slot < MAX_RECORDS ? this.items().get(slot) : ItemStack.EMPTY;
     }
 
     public ItemStack getCoverStack() {
+        if (this.coverStack == null) {
+            this.coverStack = this.coverTemplate.map(ItemStackTemplate::create).orElse(ItemStack.EMPTY);
+        }
         return this.coverStack;
     }
 
     public List<ItemStack> getItems() {
+        this.items();
         return this.itemsView;
     }
 
     public boolean isEmpty() {
-        for (ItemStack stack : this.items) {
-            if (!stack.isEmpty()) {
+        for (Optional<ItemStackTemplate> template : this.templates) {
+            if (template.isPresent()) {
                 return false;
             }
         }
@@ -114,31 +136,32 @@ public class AlbumCoverComponent implements TooltipProvider {
         }
 
         AlbumCoverComponent component = (AlbumCoverComponent) o;
-        return ItemStack.listMatches(this.items, component.items) && ItemStack.matches(this.coverStack, component.coverStack);
+        return this.trimmedTemplates().equals(component.trimmedTemplates()) && this.coverTemplate.equals(component.coverTemplate);
+    }
+
+    private List<Optional<ItemStackTemplate>> trimmedTemplates() {
+        int size = this.templates.size();
+        while (size > 0 && this.templates.get(size - 1).isEmpty()) {
+            size--;
+        }
+        return this.templates.subList(0, size);
     }
 
     @Override
     public int hashCode() {
-        int result = 0;
-        for (ItemStack record : this.items) {
-            if (!record.isEmpty()) {
-                result = result * 31 + ItemStack.hashItemAndComponents(record);
-            }
-        }
-        result = 31 * result + ItemStack.hashItemAndComponents(this.coverStack);
-        return result;
+        return 31 * this.trimmedTemplates().hashCode() + this.coverTemplate.hashCode();
     }
 
     @Override
     public String toString() {
-        return "AlbumCoverComponent[items=" + this.items + ", coverStack=" + this.coverStack + ']';
+        return "AlbumCoverComponent[items=" + this.templates + ", coverStack=" + this.coverTemplate + ']';
     }
 
     @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag) {
-        for (ItemStack record : this.items) {
+    public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder, TooltipFlag tooltipFlag, DataComponentGetter components) {
+        for (ItemStack record : this.getItems()) {
             if (!record.isEmpty()) {
-                record.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, tooltipAdder, tooltipFlag);
+                record.addToTooltip(DataComponents.JUKEBOX_PLAYABLE, context, TooltipDisplay.DEFAULT, tooltipAdder, tooltipFlag);
                 PlayableRecord.addToTooltip(record, context, tooltipAdder);
             }
         }
@@ -158,9 +181,9 @@ public class AlbumCoverComponent implements TooltipProvider {
         private Builder(AlbumCoverComponent component) {
             this();
             for (int i = 0; i < MAX_RECORDS; i++) {
-                this.items.set(i, component.items.get(i));
+                this.items.set(i, component.getItems().get(i).copy());
             }
-            this.coverStack = component.coverStack;
+            this.coverStack = component.getCoverStack().copy();
         }
 
         private void updateCover(ItemStack stack) {
@@ -295,7 +318,7 @@ public class AlbumCoverComponent implements TooltipProvider {
         }
 
         public AlbumCoverComponent build() {
-            return new AlbumCoverComponent(this.items, this.coverStack.copyWithCount(1));
+            return AlbumCoverComponent.of(this.items, this.coverStack.copyWithCount(1));
         }
     }
 }

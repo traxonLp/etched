@@ -1,5 +1,6 @@
 package gg.moonflower.etched.common.item;
 
+import net.minecraft.world.InteractionResult;
 import gg.moonflower.etched.common.component.AlbumCoverComponent;
 import gg.moonflower.etched.common.menu.AlbumCoverMenu;
 import gg.moonflower.etched.core.Etched;
@@ -8,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -31,7 +31,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!Etched.SERVER_CONFIG.useAlbumCoverMenu.get()) {
@@ -39,12 +39,12 @@ public class AlbumCoverItem extends Item implements ContainerItem {
                 if (dropContents(stack, player)) {
                     this.playDropContentsSound(player);
                     player.awardStat(Stats.ITEM_USED.get(this));
-                    return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+                    return InteractionResult.SUCCESS;
                 }
-                return InteractionResultHolder.pass(stack);
+                return InteractionResult.PASS;
             }
 
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
         return this.use(this, level, player, hand);
     }
@@ -130,7 +130,7 @@ public class AlbumCoverItem extends Item implements ContainerItem {
             AlbumCoverComponent.Builder builder = albumCover.toBuilder();
             builder.clearContent();
             itemEntity.getItem().set(EtchedComponents.ALBUM_COVER, builder.build());
-            ItemUtils.onContainerDestroyed(itemEntity, items);
+            ItemUtils.onContainerDestroyed(itemEntity, items.stream());
         }
     }
 
@@ -161,11 +161,5 @@ public class AlbumCoverItem extends Item implements ContainerItem {
         }
 
         return false;
-    }
-
-    @Override
-    public boolean canGrindstoneRepair(ItemStack stack) {
-        AlbumCoverComponent albumCover = stack.get(EtchedComponents.ALBUM_COVER);
-        return albumCover != null && albumCover.getCoverStack() != null;
     }
 }

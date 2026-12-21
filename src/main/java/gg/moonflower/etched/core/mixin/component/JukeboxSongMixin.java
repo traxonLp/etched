@@ -29,7 +29,7 @@ public class JukeboxSongMixin implements JukeboxSongExt {
 
     @Unique
     private final Supplier<List<TrackData>> etched$track = Suppliers.memoize(() -> {
-        String id = this.soundEvent.value().getLocation().toString();
+        String id = this.soundEvent.value().location().toString();
         String[] parts = this.description.getString().split("-", 2);
         if (parts.length < 2) {
             return Collections.singletonList(new TrackData(id, "Minecraft", this.description));

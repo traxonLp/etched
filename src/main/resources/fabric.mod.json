@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "Ocelot",
+    "Jackson",
+    "Farcr (Art)",
+    "AstraZoey (Sound Design)"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/etched",
+    "sources": "https://github.com/jacksonhardaway/etched",
+    "issues": "https://github.com/jacksonhardaway/etched/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "etched.icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "gg.moonflower.etched.core.Etched"
+    ],
+    "client": [
+      "gg.moonflower.etched.core.EtchedClient"
+    ]
+  },
+  "mixins": [
+    "etched.mixins.json"
+  ],
+  "accessWidener": "etched.classtweaker",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=25"
+  }
+}

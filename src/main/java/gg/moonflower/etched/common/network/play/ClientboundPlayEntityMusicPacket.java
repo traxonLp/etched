@@ -1,6 +1,7 @@
 package gg.moonflower.etched.common.network.play;
 
 import gg.moonflower.etched.core.Etched;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -23,17 +24,17 @@ public record ClientboundPlayEntityMusicPacket(Action action, ItemStack record, 
             ItemStack.STREAM_CODEC.encode(buf, packet.record);
         }
         buf.writeVarInt(packet.entityId);
-        if (packet.action != Action.STOP && Etched.SOPHSTICATED_CORE_LOADED) {
+        if (packet.action != Action.STOP) {
             buf.writeBoolean(packet.storageId != null);
             if (packet.storageId != null) {
-                buf.writeUUID(packet.storageId);
+                UUIDUtil.STREAM_CODEC.encode(buf, packet.storageId);
             }
         }
     }, buf -> {
         Action action = buf.readEnum(Action.class);
         ItemStack record = action == Action.STOP ? ItemStack.EMPTY : ItemStack.STREAM_CODEC.decode(buf);
         int entityId = buf.readVarInt();
-        UUID storageId = action != Action.STOP && buf.readBoolean() && Etched.SOPHSTICATED_CORE_LOADED ? buf.readUUID() : null;
+        UUID storageId = action != Action.STOP && buf.readBoolean() ? UUIDUtil.STREAM_CODEC.decode(buf) : null;
         return new ClientboundPlayEntityMusicPacket(action, record, entityId, storageId);
     });
 

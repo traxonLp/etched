@@ -9,14 +9,14 @@ import gg.moonflower.etched.client.screen.EtchingScreen;
 import gg.moonflower.etched.common.blockentity.AlbumJukeboxBlockEntity;
 import gg.moonflower.etched.common.menu.UrlMenu;
 import gg.moonflower.etched.common.network.play.*;
-import gg.moonflower.etched.core.mixin.client.render.LevelRendererAccessor;
+import gg.moonflower.etched.client.EtchedClientHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
@@ -26,16 +26,24 @@ import java.util.*;
 @ApiStatus.Internal
 public class EtchedClientPlayPacketHandler {
 
+    public static void init() {
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundInvalidEtchUrlPacket.TYPE, EtchedClientPlayPacketHandler::handleSetInvalidEtch);
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayBlockMusicPacket.TYPE, EtchedClientPlayPacketHandler::handlePlayBlockMusicPacket);
+        ClientPlayNetworking.registerGlobalReceiver(ClientboundPlayEntityMusicPacket.TYPE, EtchedClientPlayPacketHandler::handlePlayEntityMusicPacket);
+        ClientPlayNetworking.registerGlobalReceiver(SetAlbumJukeboxTrackPacket.TYPE, EtchedClientPlayPacketHandler::handleSetAlbumJukeboxTrack);
+        ClientPlayNetworking.registerGlobalReceiver(SetUrlPacket.TYPE, EtchedClientPlayPacketHandler::handleSetUrl);
+    }
+
     private static final Logger LOGGER = LogManager.getLogger();
 
-    public static void handlePlayBlockMusicPacket(ClientboundPlayBlockMusicPacket pkt, IPayloadContext ctx) {
+    public static void handlePlayBlockMusicPacket(ClientboundPlayBlockMusicPacket pkt, ClientPlayNetworking.Context ctx) {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null) {
             return;
         }
 
         BlockPos pos = pkt.pos();
-        Map<BlockPos, SoundInstance> playingRecords = ((LevelRendererAccessor) client.levelRenderer).getPlayingJukeboxSongs();
+        Map<BlockPos, SoundInstance> playingRecords = EtchedClientHooks.getPlayingJukeboxSongs();
         SoundInstance soundInstance = playingRecords.get(pos);
 
         if (soundInstance != null) {
@@ -51,7 +59,7 @@ public class EtchedClientPlayPacketHandler {
         SoundTracker.playBlockRecord(pos, tracks.toArray(TrackData[]::new), 0);
     }
 
-    public static void handlePlayEntityMusicPacket(ClientboundPlayEntityMusicPacket pkt, IPayloadContext ctx) {
+    public static void handlePlayEntityMusicPacket(ClientboundPlayEntityMusicPacket pkt, ClientPlayNetworking.Context ctx) {
         Minecraft client = Minecraft.getInstance();
         ClientLevel level = client.level;
         if (level == null) {
@@ -89,21 +97,21 @@ public class EtchedClientPlayPacketHandler {
         SoundTracker.playEntityRecord(record, entityId, 0, 16, false, pkt.storageId());
     }
 
-    public static void handleSetInvalidEtch(ClientboundInvalidEtchUrlPacket pkt, IPayloadContext ctx) {
-        if (Minecraft.getInstance().screen instanceof EtchingScreen screen) {
+    public static void handleSetInvalidEtch(ClientboundInvalidEtchUrlPacket pkt, ClientPlayNetworking.Context ctx) {
+        if (Minecraft.getInstance().gui.screen() instanceof EtchingScreen screen) {
             screen.setReason(pkt.exception());
         }
     }
 
-    public static void handleSetUrl(SetUrlPacket pkt, IPayloadContext ctx) {
-        if (Minecraft.getInstance().screen instanceof UrlMenu screen) {
+    public static void handleSetUrl(SetUrlPacket pkt, ClientPlayNetworking.Context ctx) {
+        if (Minecraft.getInstance().gui.screen() instanceof UrlMenu screen) {
             screen.setUrl(pkt.url());
         }
     }
 
-    public static void handleSetAlbumJukeboxTrack(SetAlbumJukeboxTrackPacket pkt, IPayloadContext ctx) {
+    public static void handleSetAlbumJukeboxTrack(SetAlbumJukeboxTrackPacket pkt, ClientPlayNetworking.Context ctx) {
         Minecraft client = Minecraft.getInstance();
-        if (client.level != null && client.screen instanceof AlbumJukeboxScreen screen) {
+        if (client.level != null && client.gui.screen() instanceof AlbumJukeboxScreen screen) {
             BlockPos pos = screen.getMenu().getPos();
             if (screen.getMenu().setPlayingTrack(client.level, pkt)) {
                 AlbumJukeboxBlockEntity entity = (AlbumJukeboxBlockEntity) Objects.requireNonNull(client.level.getBlockEntity(pos));

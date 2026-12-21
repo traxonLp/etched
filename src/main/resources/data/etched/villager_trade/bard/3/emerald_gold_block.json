@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "minecraft:gold_block"
+  },
+  "max_uses": 2.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 48.0
+  },
+  "xp": 10.0
+}

@@ -6,7 +6,8 @@ import gg.moonflower.etched.core.registry.EtchedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.Clearable;
@@ -29,7 +30,7 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     private boolean loaded;
 
     public RadioBlockEntity(BlockPos pos, BlockState state) {
-        super(EtchedBlocks.RADIO_BE.get(), pos, state);
+        super(EtchedBlocks.RADIO_BE, pos, state);
     }
 
     public static void tickClient(Level level, BlockPos pos, BlockState state, RadioBlockEntity blockEntity) {
@@ -46,20 +47,28 @@ public class RadioBlockEntity extends BlockEntity implements Clearable {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.url = tag.contains("Url", Tag.TAG_STRING) ? tag.getString("Url") : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.url = input.getString("Url").orElse(null);
         if (this.loaded) {
             SoundTracker.playRadio(this.url, this.getBlockState(), this.level, this.getBlockPos());
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.url != null) {
-            tag.putString("Url", this.url);
+            output.putString("Url", this.url);
         }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level != null && this.isPlaying()) {
+            this.level.levelEvent(1011, pos, 0);
+        }
+        this.clearContent();
     }
 
     @Override

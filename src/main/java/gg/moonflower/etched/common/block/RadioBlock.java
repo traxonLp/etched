@@ -1,20 +1,22 @@
 package gg.moonflower.etched.common.block;
 
+import net.minecraft.world.phys.BlockHitResult;
 import com.mojang.serialization.MapCodec;
+import gg.moonflower.etched.client.EtchedClientHooks;
 import gg.moonflower.etched.common.blockentity.RadioBlockEntity;
 import gg.moonflower.etched.common.menu.RadioMenu;
 import gg.moonflower.etched.core.Etched;
-import gg.moonflower.etched.core.mixin.client.render.LevelRendererAccessor;
 import gg.moonflower.etched.core.registry.EtchedBlocks;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SoundInstance;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,12 +34,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
 
 public class RadioBlock extends BaseEntityBlock {
 
@@ -57,27 +58,44 @@ public class RadioBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
+    public MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (stack.is(Items.CAKE) && !state.getValue(PORTAL)) {
             if (!player.isCreative()) {
                 stack.shrink(1);
             }
             level.setBlock(pos, state.setValue(PORTAL, true), 3);
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide()) {
-            MenuProvider menuProvider = state.getMenuProvider(level, pos);
-            if (menuProvider != null) {
-                String url = level.getBlockEntity(pos) instanceof RadioBlockEntity be ? be.getUrl() : null;
-                player.openMenu(menuProvider, buf -> buf.writeUtf(url != null ? url : ""));
-            }
+            String url = level.getBlockEntity(pos) instanceof RadioBlockEntity be ? be.getUrl() : null;
+            player.openMenu(new ExtendedMenuProvider<String>() {
+                @Override
+                public String getScreenOpeningData(ServerPlayer player) {
+                    return url != null ? url : "";
+                }
+
+                @Override
+                public Component getDisplayName() {
+                    return CONTAINER_TITLE;
+                }
+
+                @Override
+                public AbstractContainerMenu createMenu(int menuId, Inventory inventory, Player player) {
+                    return new RadioMenu(menuId, ContainerLevelAccess.create(level, pos));
+                }
+            });
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -88,7 +106,7 @@ public class RadioBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos blockPos2, boolean bl) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
         if (!level.isClientSide()) {
             if (state.getValue(POWERED) != level.hasNeighborSignal(pos)) {
                 level.setBlock(pos, state.cycle(POWERED), 2);
@@ -97,27 +115,7 @@ public class RadioBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof RadioBlockEntity radio) {
-                if (radio.isPlaying()) {
-                    level.levelEvent(1011, pos, 0);
-                }
-                Clearable.tryClear(blockEntity);
-            }
-
-            super.onRemove(state, level, pos, newState, moving);
-        }
-    }
-
-    @Override
-    public MenuProvider getMenuProvider(BlockState blockState, Level level, BlockPos blockPos) {
-        return new SimpleMenuProvider((menuId, playerInventory, player) -> new RadioMenu(menuId, ContainerLevelAccess.create(level, blockPos)), CONTAINER_TITLE);
-    }
-
-    @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collisionContext) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collisionContext) {
         int rotation = state.getValue(ROTATION);
         if (rotation % 8 == 0) {
             return Z_SHAPE;
@@ -129,22 +127,22 @@ public class RadioBlock extends BaseEntityBlock {
     }
 
     @Override
-    public boolean useShapeForLightOcclusion(BlockState blockState) {
+    protected boolean useShapeForLightOcclusion(BlockState blockState) {
         return true;
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState state) {
+    protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    public BlockState rotate(BlockState state, Rotation rotation) {
+    protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(ROTATION, rotation.rotate(state.getValue(ROTATION), 16));
     }
 
     @Override
-    public BlockState mirror(BlockState state, Mirror mirror) {
+    protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(ROTATION, mirror.mirror(state.getValue(ROTATION), 16));
     }
 
@@ -164,8 +162,8 @@ public class RadioBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
-        return new ItemStack(state.getValue(PORTAL) ? EtchedBlocks.PORTAL_RADIO_ITEM.get() : EtchedBlocks.RADIO.get());
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        return new ItemStack(state.getValue(PORTAL) ? EtchedBlocks.PORTAL_RADIO_ITEM : EtchedBlocks.RADIO);
     }
 
     @Override
@@ -182,11 +180,7 @@ public class RadioBlock extends BaseEntityBlock {
             return;
         }
 
-        Minecraft minecraft = Minecraft.getInstance();
-        Map<BlockPos, SoundInstance> sounds = ((LevelRendererAccessor) minecraft.levelRenderer).getPlayingJukeboxSongs();
-        if (sounds.containsKey(pos) && minecraft.getSoundManager().isActive(sounds.get(pos))) {
-            level.addParticle(ParticleTypes.NOTE, pos.getX() + 0.5D, pos.getY() + 0.7D, pos.getZ() + 0.5D, random.nextInt(25) / 24D, 0, 0);
-        }
+        EtchedClientHooks.spawnNoteParticle(level, pos, random, 0.7D);
     }
 
     @Override
@@ -194,6 +188,6 @@ public class RadioBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             return null;
         }
-        return createTickerHelper(blockEntityType, EtchedBlocks.RADIO_BE.get(), RadioBlockEntity::tickClient);
+        return createTickerHelper(blockEntityType, EtchedBlocks.RADIO_BE, RadioBlockEntity::tickClient);
     }
 }

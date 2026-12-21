@@ -10,13 +10,13 @@ import gg.moonflower.etched.api.util.WaveDataReader;
 import gg.moonflower.etched.client.sound.EmptyAudioStream;
 import gg.moonflower.etched.client.sound.SoundCache;
 import gg.moonflower.etched.core.Etched;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -65,8 +65,8 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance {
 
     @Override
     public WeighedSoundEvents resolve(SoundManager soundManager) {
-        WeighedSoundEvents weighedSoundEvents = new WeighedSoundEvents(this.getLocation(), this.subtitle);
-        weighedSoundEvents.addSound(new OnlineSound(this.getLocation(), this.url, this.attenuationDistance, this.progressListener, this.type, this.stereo));
+        WeighedSoundEvents weighedSoundEvents = new WeighedSoundEvents(this.getIdentifier(), this.subtitle);
+        weighedSoundEvents.addSound(new OnlineSound(this.getIdentifier(), this.url, this.attenuationDistance, this.progressListener, this.type, this.stereo));
         this.sound = weighedSoundEvents.getSound(this.random);
         return weighedSoundEvents;
     }
@@ -77,13 +77,14 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance {
     }
 
     @Override
-    public CompletableFuture<AudioStream> getStream(SoundBufferLibrary loader, Sound sound, boolean repeatInstantly) {
+    public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary loader, Identifier id, boolean repeatInstantly) {
+        Sound sound = this.sound;
         if (!(sound instanceof OnlineSound onlineSound)) {
-            return super.getStream(loader, sound, repeatInstantly);
+            return loader.getStream(id, repeatInstantly);
         }
 
         if (TrackData.isLocalSound(onlineSound.getURL())) {
-            ResourceLocation name = ResourceLocation.tryParse(onlineSound.getURL());
+            Identifier name = Identifier.tryParse(onlineSound.getURL());
             if (name != null) {
                 WeighedSoundEvents weighedSoundEvents = Minecraft.getInstance().getSoundManager().getSoundEvent(name);
                 if (weighedSoundEvents == null) {
@@ -169,7 +170,7 @@ public class AbstractOnlineSoundInstance extends AbstractSoundInstance {
         private final AudioSource.AudioFileType type;
         private final boolean stereo;
 
-        public OnlineSound(ResourceLocation location, String url, int attenuationDistance, DownloadProgressListener progressListener, AudioSource.AudioFileType type, boolean stereo) {
+        public OnlineSound(Identifier location, String url, int attenuationDistance, DownloadProgressListener progressListener, AudioSource.AudioFileType type, boolean stereo) {
             super(location, ConstantFloat.of(1.0F), ConstantFloat.of(1.0F), 1, Type.FILE, true, false, attenuationDistance);
             this.url = url;
             this.progressListener = progressListener;

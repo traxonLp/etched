@@ -3,7 +3,7 @@ package gg.moonflower.etched.core.mixin.jukebox;
 import gg.moonflower.etched.api.record.PlayableRecord;
 import net.minecraft.core.BlockPos;
 import net.minecraft.stats.Stats;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxPlayable;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class JukeboxPlayableMixin {
 
     @Inject(method = "tryInsertIntoJukebox", at = @At(value = "RETURN", ordinal = 0), cancellable = true)
-    private static void tryInsertIntoJukebox(Level level, BlockPos pos, ItemStack stack, Player player, CallbackInfoReturnable<ItemInteractionResult> cir) {
+    private static void tryInsertIntoJukebox(Level level, BlockPos pos, ItemStack stack, Player player, CallbackInfoReturnable<InteractionResult> cir) {
         if (!PlayableRecord.isPlayableRecord(stack)) {
             return;
         }
@@ -39,7 +39,7 @@ public class JukeboxPlayableMixin {
                 player.awardStat(Stats.PLAY_RECORD);
             }
 
-            cir.setReturnValue(ItemInteractionResult.sidedSuccess(level.isClientSide()));
+            cir.setReturnValue(InteractionResult.SUCCESS);
         }
     }
 }

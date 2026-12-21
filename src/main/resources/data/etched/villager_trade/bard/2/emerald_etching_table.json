@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "etched:etching_table"
+  },
+  "max_uses": 8.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 32.0
+  },
+  "xp": 15.0
+}

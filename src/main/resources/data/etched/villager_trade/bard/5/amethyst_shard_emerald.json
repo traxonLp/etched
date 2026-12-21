@@ -1,0 +1,12 @@
+{
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 10.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "id": "minecraft:amethyst_shard",
+    "count": 8.0
+  },
+  "xp": 40.0
+}

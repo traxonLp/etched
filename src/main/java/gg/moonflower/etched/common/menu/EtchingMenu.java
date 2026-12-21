@@ -15,10 +15,10 @@ import gg.moonflower.etched.common.item.MusicLabelItem;
 import gg.moonflower.etched.common.network.play.ClientboundInvalidEtchUrlPacket;
 import gg.moonflower.etched.core.Etched;
 import gg.moonflower.etched.core.registry.*;
-import net.minecraft.ResourceLocationException;
-import net.minecraft.Util;
+import net.minecraft.IdentifierException;
+import net.minecraft.util.Util;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -29,7 +29,7 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import gg.moonflower.etched.common.network.EtchedMessages;
 
 import java.io.IOException;
 import java.net.*;
@@ -44,8 +44,8 @@ import java.util.regex.Pattern;
  */
 public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
-    public static final ResourceLocation EMPTY_SLOT_MUSIC_DISC = Etched.etchedPath("item/empty_etching_table_slot_music_disc");
-    public static final ResourceLocation EMPTY_SLOT_MUSIC_LABEL = Etched.etchedPath("item/empty_etching_table_slot_music_label");
+    public static final Identifier EMPTY_SLOT_MUSIC_DISC = Etched.etchedPath("container/slot/music_disc");
+    public static final Identifier EMPTY_SLOT_MUSIC_LABEL = Etched.etchedPath("container/slot/music_label");
     private static final Pattern CONTENT_TYPE_PATTERN = Pattern.compile("\\s*;\\s*");
     private static final Cache<String, CompletableFuture<TrackData[]>> DATA_CACHE = CacheBuilder.newBuilder().expireAfterWrite(15, TimeUnit.MINUTES).build();
     private static final boolean IGNORE_CACHE = false;
@@ -76,7 +76,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
     }
 
     public EtchingMenu(int id, Inventory inventory, ContainerLevelAccess containerLevelAccess) {
-        super(EtchedMenus.ETCHING_MENU.get(), id);
+        super(EtchedMenus.ETCHING_MENU, id);
         this.player = inventory.player;
         this.labelIndex = DataSlot.standalone();
         this.input = new SimpleContainer(2) {
@@ -98,12 +98,12 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
         this.discSlot = this.addSlot(new Slot(this.input, 0, 44, 43) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() == EtchedItems.BLANK_MUSIC_DISC.get() || stack.getItem() == EtchedItems.ETCHED_MUSIC_DISC.get();
+                return stack.getItem() == EtchedItems.BLANK_MUSIC_DISC || stack.getItem() == EtchedItems.ETCHED_MUSIC_DISC;
             }
 
             @Override
-            public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-                return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_SLOT_MUSIC_DISC);
+            public Identifier getNoItemIcon() {
+                return EMPTY_SLOT_MUSIC_DISC;
             }
         });
         this.labelSlot = this.addSlot(new Slot(this.input, 1, 62, 43) {
@@ -113,8 +113,8 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             }
 
             @Override
-            public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-                return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_SLOT_MUSIC_LABEL);
+            public Identifier getNoItemIcon() {
+                return EMPTY_SLOT_MUSIC_LABEL;
             }
         });
 
@@ -131,11 +131,11 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                 if (!EtchingMenu.this.discSlot.hasItem() || !EtchingMenu.this.labelSlot.hasItem()) {
                     EtchingMenu.this.labelIndex.set(0);
                 }
-                stack.getItem().onCraftedBy(stack, player.level(), player);
+                stack.getItem().onCraftedBy(stack, player);
                 containerLevelAccess.execute((level, pos) -> {
                     long l = level.getGameTime();
                     if (EtchingMenu.this.lastSoundTime != l) {
-                        level.playSound(null, pos, EtchedSounds.UI_ETCHER_TAKE_RESULT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                        level.playSound(null, pos, EtchedSounds.UI_ETCHER_TAKE_RESULT, SoundSource.BLOCKS, 1.0F, 1.0F);
                         EtchingMenu.this.lastSoundTime = l;
                     }
                 });
@@ -186,7 +186,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, EtchedBlocks.ETCHING_TABLE.get());
+        return stillValid(this.access, player, EtchedBlocks.ETCHING_TABLE);
     }
 
     @Override
@@ -259,13 +259,13 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
             return;
         }
 
-        PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(""));
+        EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(""));
         this.resultSlot.set(ItemStack.EMPTY);
         if (this.labelIndex.get() >= 0 && this.labelIndex.get() < DiscAppearanceComponent.LabelPattern.values().length) {
             ItemStack discStack = this.discSlot.getItem().copy();
             ItemStack labelStack = this.labelSlot.getItem().copy();
 
-            if (discStack.is(EtchedItems.ETCHED_MUSIC_DISC.get()) || (!discStack.isEmpty() && !labelStack.isEmpty())) {
+            if (discStack.is(EtchedItems.ETCHED_MUSIC_DISC) || (!discStack.isEmpty() && !labelStack.isEmpty())) {
                 TrackData recordData = TrackData.EMPTY;
                 Optional<TrackData> optional = PlayableRecord.getAlbum(discStack);
                 if (optional.isPresent()) {
@@ -287,11 +287,11 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                 int currentId = this.currentRequestId = this.urlId;
                 this.currentRequest = CompletableFuture.supplyAsync(() -> {
                     ItemStack resultStack;
-                    if (discStack.is(EtchedItems.ETCHED_MUSIC_DISC.get())) {
+                    if (discStack.is(EtchedItems.ETCHED_MUSIC_DISC)) {
                         resultStack = discStack.copyWithCount(1);
                         resultStack.remove(EtchedComponents.ALBUM);
                     } else {
-                        resultStack = new ItemStack(EtchedItems.ETCHED_MUSIC_DISC.get());
+                        resultStack = new ItemStack(EtchedItems.ETCHED_MUSIC_DISC);
                     }
 
                     int discColor = 0x515151;
@@ -325,7 +325,7 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                                 data = Arrays.copyOfRange(tracks, 1, tracks.length);
                             }
                         } catch (Exception e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e instanceof CompletionException ? e.getCause().getMessage() : e.getMessage()));
                             if (e instanceof CompletionException ex) {
                                 throw ex;
                             }
@@ -336,17 +336,17 @@ public class EtchingMenu extends AbstractContainerMenu implements UrlMenu {
                             checkStatus(this.url);
                             data[0] = data[0].withUrl(this.url);
                         } catch (UnknownHostException e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket("Unknown host: " + this.url));
                             throw new CompletionException("Invalid URL", e);
                         } catch (Exception e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid URL", e);
                         }
                     } else {
                         try {
-                            data[0] = data[0].withUrl(ResourceLocation.parse(this.url).toString());
-                        } catch (ResourceLocationException e) {
-                            PacketDistributor.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
+                            data[0] = data[0].withUrl(Identifier.parse(this.url).toString());
+                        } catch (IdentifierException e) {
+                            EtchedMessages.sendToPlayer((ServerPlayer) this.player, new ClientboundInvalidEtchUrlPacket(e.getMessage()));
                             throw new CompletionException("Invalid Location", e);
                         }
                     }

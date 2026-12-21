@@ -28,7 +28,7 @@ public class AlbumJukeboxMenu extends AbstractContainerMenu {
     }
 
     public AlbumJukeboxMenu(int containerId, Inventory inventory, Container container, BlockPos pos) {
-        super(EtchedMenus.ALBUM_JUKEBOX_MENU.get(), containerId);
+        super(EtchedMenus.ALBUM_JUKEBOX_MENU, containerId);
         checkContainerSize(container, 9);
         this.container = container;
         container.startOpen(inventory.player);

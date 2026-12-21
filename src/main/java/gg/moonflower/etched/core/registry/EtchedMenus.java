@@ -2,22 +2,27 @@ package gg.moonflower.etched.core.registry;
 
 import gg.moonflower.etched.common.menu.*;
 import gg.moonflower.etched.core.Etched;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.network.IContainerFactory;
-import net.neoforged.neoforge.registries.DeferredRegister;
-
-import java.util.function.Supplier;
 
 public class EtchedMenus {
 
-    public static final DeferredRegister<MenuType<?>> REGISTRY = DeferredRegister.create(BuiltInRegistries.MENU, Etched.MOD_ID);
+    public static final MenuType<EtchingMenu> ETCHING_MENU = register("etching_table", new MenuType<>(EtchingMenu::new, FeatureFlags.VANILLA_SET));
+    public static final ExtendedMenuType<AlbumJukeboxMenu, BlockPos> ALBUM_JUKEBOX_MENU = register("album_jukebox", new ExtendedMenuType<>((windowId, inv, pos) -> new AlbumJukeboxMenu(windowId, inv, pos), BlockPos.STREAM_CODEC));
+    public static final MenuType<BoomboxMenu> BOOMBOX_MENU = register("boombox", new MenuType<>(BoomboxMenu::new, FeatureFlags.VANILLA_SET));
+    public static final MenuType<AlbumCoverMenu> ALBUM_COVER_MENU = register("album_cover", new MenuType<>(AlbumCoverMenu::new, FeatureFlags.VANILLA_SET));
+    public static final ExtendedMenuType<RadioMenu, String> RADIO_MENU = register("radio", new ExtendedMenuType<>((windowId, inv, url) -> new RadioMenu(windowId, url), ByteBufCodecs.STRING_UTF8));
 
-    public static final Supplier<MenuType<EtchingMenu>> ETCHING_MENU = REGISTRY.register("etching_table", () -> new MenuType<>(EtchingMenu::new, FeatureFlags.VANILLA_SET));
-    public static final Supplier<MenuType<AlbumJukeboxMenu>> ALBUM_JUKEBOX_MENU = REGISTRY.register("album_jukebox", () -> new MenuType<>((IContainerFactory<AlbumJukeboxMenu>) (windowId, inv, data) -> new AlbumJukeboxMenu(windowId, inv, data.readBlockPos()), FeatureFlags.VANILLA_SET));
-    public static final Supplier<MenuType<BoomboxMenu>> BOOMBOX_MENU = REGISTRY.register("boombox", () -> new MenuType<>(BoomboxMenu::new, FeatureFlags.VANILLA_SET));
-    public static final Supplier<MenuType<AlbumCoverMenu>> ALBUM_COVER_MENU = REGISTRY.register("album_cover", () -> new MenuType<>(AlbumCoverMenu::new, FeatureFlags.VANILLA_SET));
-    public static final Supplier<MenuType<RadioMenu>> RADIO_MENU = REGISTRY.register("radio", () -> new MenuType<>((IContainerFactory<RadioMenu>) (windowId, inv, data) -> new RadioMenu(windowId, data.readUtf()), FeatureFlags.VANILLA_SET));
+    public static void init() {
+    }
 
+    private static <T extends AbstractContainerMenu, M extends MenuType<T>> M register(String id, M type) {
+        return Registry.register(BuiltInRegistries.MENU, Etched.etchedPath(id), type);
+    }
 }

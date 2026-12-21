@@ -1,0 +1,131 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "etched:disc_pattern",
+    "entries": [
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/cross",
+          "tints": [
+            {
+              "type": "etched:disc_appearance",
+              "layer": "disc"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_primary"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 2.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/eye",
+          "tints": [
+            {
+              "type": "etched:disc_appearance",
+              "layer": "disc"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_primary"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 3.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/parallel",
+          "tints": [
+            {
+              "type": "etched:disc_appearance",
+              "layer": "disc"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_primary"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 4.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/star",
+          "tints": [
+            {
+              "type": "etched:disc_appearance",
+              "layer": "disc"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_primary"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_secondary"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 5.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "etched:item/etched_music_disc/gold",
+          "tints": [
+            {
+              "type": "etched:disc_appearance",
+              "layer": "disc"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_primary"
+            },
+            {
+              "type": "etched:disc_appearance",
+              "layer": "label_secondary"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "etched:item/etched_music_disc/flat",
+      "tints": [
+        {
+          "type": "etched:disc_appearance",
+          "layer": "disc"
+        },
+        {
+          "type": "etched:disc_appearance",
+          "layer": "label_primary"
+        },
+        {
+          "type": "etched:disc_appearance",
+          "layer": "label_secondary"
+        }
+      ]
+    }
+  }
+}
