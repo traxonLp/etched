@@ -5,3 +5,4 @@
 - Copy protected (DRM) SoundCloud tracks are rejected with a clear error instead of failing silently
 - Added Audius as a music source (tracks, playlists and albums from audius.co links)
 - Direct links to .m4a/.mp4 (AAC) files can now be played
+- Added Jamendo as a music source (tracks, albums and playlists from jamendo.com links); needs a free client ID

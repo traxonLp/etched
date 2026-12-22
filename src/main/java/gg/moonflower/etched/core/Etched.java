@@ -6,6 +6,7 @@ import gg.moonflower.etched.common.component.MusicLabelComponent;
 import gg.moonflower.etched.common.network.EtchedMessages;
 import gg.moonflower.etched.common.sound.download.AudiusSource;
 import gg.moonflower.etched.common.sound.download.BandcampSource;
+import gg.moonflower.etched.common.sound.download.JamendoSource;
 import gg.moonflower.etched.common.sound.download.SoundCloudSource;
 import gg.moonflower.etched.core.registry.*;
 import net.fabricmc.api.ModInitializer;
@@ -48,6 +49,7 @@ public class Etched implements ModInitializer {
         SoundSourceManager.registerSource(new SoundCloudSource());
         SoundSourceManager.registerSource(new BandcampSource());
         SoundSourceManager.registerSource(new AudiusSource());
+        SoundSourceManager.registerSource(new JamendoSource());
 
         CauldronInteractions.WATER.put(EtchedItems.MUSIC_LABEL, (state, level, pos, player, hand, stack) -> {
             MusicLabelComponent label = stack.get(EtchedComponents.MUSIC_LABEL);
