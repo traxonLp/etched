@@ -1,4 +1,6 @@
 {
+  "container.etched.search": "Search container",
+  "container.etched.search.hint": "Search items, enchantments, effects...",
   "block.etched.album_jukebox": "Album Jukebox",
   "block.etched.etching_table": "Etching Table",
   "block.etched.radio": "Radio",

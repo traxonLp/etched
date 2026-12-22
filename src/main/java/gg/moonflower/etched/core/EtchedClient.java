@@ -2,6 +2,7 @@ package gg.moonflower.etched.core;
 
 import gg.moonflower.etched.client.render.item.AlbumCoverItemRenderer;
 import gg.moonflower.etched.client.render.item.EtchedItemModelProperties;
+import gg.moonflower.etched.client.screen.ContainerSearch;
 import gg.moonflower.etched.client.screen.*;
 import gg.moonflower.etched.common.network.play.handler.EtchedClientPlayPacketHandler;
 import gg.moonflower.etched.core.registry.EtchedEntities;
@@ -21,6 +22,7 @@ public class EtchedClient implements ClientModInitializer {
         EtchedClientPlayPacketHandler.init();
         EtchedItemModelProperties.init();
         AlbumCoverItemRenderer.init();
+        ContainerSearch.init();
 
         MenuScreens.register(EtchedMenus.ETCHING_MENU, EtchingScreen::new);
         MenuScreens.register(EtchedMenus.ALBUM_JUKEBOX_MENU, AlbumJukeboxScreen::new);

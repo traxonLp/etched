@@ -6,3 +6,4 @@
 - Added Audius as a music source (tracks, playlists and albums from audius.co links)
 - Direct links to .m4a/.mp4 (AAC) files can now be played
 - Added Jamendo as a music source (tracks, albums and playlists from jamendo.com links); needs a free client ID
+- Added a container search bar: press Ctrl+Shift in a chest or other container to search items by name, enchantment, effect or contents

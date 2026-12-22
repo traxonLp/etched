@@ -15,7 +15,9 @@
     "client.render.LevelEventHandlerAccessor",
     "client.render.LevelEventHandlerMixin",
     "client.sound.ChannelMixin",
-    "client.sound.SoundEngineMixin"
+    "client.sound.SoundEngineMixin",
+    "client.gui.AbstractContainerScreenAccessor",
+    "client.gui.AbstractContainerScreenMixin"
   ],
   "mixins": [
     "GrindstoneMenuMixin",
